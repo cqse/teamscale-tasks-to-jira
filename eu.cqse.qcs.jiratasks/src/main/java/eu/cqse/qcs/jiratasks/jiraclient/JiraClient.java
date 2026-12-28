@@ -8,6 +8,7 @@ import eu.cqse.qcs.jiratasks.JiraTaskException;
 import eu.cqse.qcs.jiratasks.RestClientBase;
 import eu.cqse.qcs.jiratasks.TasksToJiraSettings;
 import eu.cqse.qcs.jiratasks.teamscaleclient.Task;
+import org.conqat.lib.commons.string.StringUtils;
 import retrofit2.Response;
 
 /**
@@ -21,11 +22,45 @@ public class JiraClient extends RestClientBase {
 	/** Constructor */
 	public JiraClient(TasksToJiraSettings settings) {
 		super("Jira", settings);
-		jiraAPI = createAPI(IJiraAPI.class, settings.jiraUrl, settings.jiraUser, settings.jiraPassword,
-				settings.jiraTrustAllSslCerts);
+		if (settings.jiraToken != null) {
+			// Personal Access Token (Jira Server/Data Center)
+			jiraAPI = createAPI(IJiraAPI.class, settings.jiraUrl, "Bearer " + settings.jiraToken,
+					settings.jiraTrustAllSslCerts);
+		} else {
+			jiraAPI = createAPI(IJiraAPI.class, settings.jiraUrl, settings.jiraUser, settings.jiraPassword,
+					settings.jiraTrustAllSslCerts);
+		}
 	}
 
-	/**
+    /**
+     * Verifies that the configured credentials are accepted by Jira by fetching
+     * the current user. Does not change anything in Jira.
+     *
+     * @return the authenticated user
+     * @throws JiraTaskException if Jira is unreachable or rejects the credentials
+     */
+    public JiraUser verifyAuthentication() throws JiraTaskException {
+        Response<JiraUser> response;
+        try {
+            response = jiraAPI.getCurrentUser().execute();
+        } catch (IOException e) {
+            throw new JiraTaskException("Could not connect to Jira at " + settings.jiraUrl, e);
+        }
+
+        if (response.code() == 401 || response.code() == 403) {
+            String method = settings.jiraToken != null ? "token (jiraToken)" : "user/password (jiraUser/jiraPassword)";
+            String reason = response.headers().get("X-Seraph-LoginReason");
+            throw new JiraTaskException("Jira rejected the configured " + method + ": HTTP " + response.code()
+                    + (reason != null ? ", reason: " + reason : ""), null);
+        }
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new JiraTaskException("Unexpected response from Jira when verifying authentication: HTTP "
+                    + response.code() + " (is jiraUrl correct?)", null);
+        }
+        return response.body();
+    }
+
+    /**
 	 * Pushes a {@link Task} as new issue to Jira
 	 *
 	 * @return the {@link IssueResponse} for the created issue
@@ -57,7 +92,7 @@ public class JiraClient extends RestClientBase {
 	private IssueResponse createNewIssue(Task task) throws IOException {
 		Issue issue = new Issue(settings.jiraProject, buildIssueTitle(task), buildIssueDescription(task),
 				settings.jiraIssueType);
-		if (settings.jiraEpicLinkFieldName != null) {
+		if (!StringUtils.isEmpty(settings.jiraEpicLinkFieldName) && !StringUtils.isEmpty(settings.jiraEpicKey)) {
 			if(settings.jiraEpicLinkFieldName.equals("parent")){
 				var value = new HashMap<String, String>();
 				value.put("key", settings.jiraEpicKey);
@@ -66,7 +101,7 @@ public class JiraClient extends RestClientBase {
 				issue.setAdditionalField(settings.jiraEpicLinkFieldName, settings.jiraEpicKey);
 			}
 		}
-		issue.setAddtionalFields(settings.jiraAddtionalFields);
+		issue.setAdditionalFields(settings.jiraAdditionalFields);
 		Response<IssueResponse> response = jiraAPI.createIssue(issue).execute();
 		throwErrorOnUnsuccessfulResponse(response);
 		return response.body();

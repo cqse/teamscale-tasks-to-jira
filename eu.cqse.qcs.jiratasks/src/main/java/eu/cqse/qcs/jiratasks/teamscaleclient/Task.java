@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.conqat.lib.commons.collections.CollectionUtils;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.*;
 
@@ -14,11 +15,12 @@ import java.util.*;
  * used from JavaScript code, thus we suppress the unused warnings.
  */
 @JsonIgnoreProperties({ "resolvedAuthor", "resolvedAssignee", "resolvedUpdatedBy", "openFindingsCount",
-		"resolvedFindingsCount", "blacklistedFindingsCount", "comments" })
+		"resolvedFindingsCount", "blacklistedFindingsCount", "comments", "resolvedComments" })
 public class Task implements Serializable {
 
 	/** Serial version UID. */
-	private static final long serialVersionUID = 1;
+	@Serial
+    private static final long serialVersionUID = 1;
 
 	/** The name of the JSON property name for {@link #id}. */
 	protected static final String ID_PROPERTY = "id";
@@ -280,7 +282,7 @@ public class Task implements Serializable {
 				&& lastStatusUpdate == task.lastStatusUpdate && Objects.equals(subject, task.subject)
 				&& Objects.equals(author, task.author) && Objects.equals(description, task.description)
 				&& Objects.equals(assignee, task.assignee) && Objects.equals(updatedBy, task.updatedBy)
-				&& status == task.status && resolution == task.resolution && Objects.equals(tags, task.tags);
+				&& Objects.equals(status, task.status) && Objects.equals(resolution, task.resolution) && Objects.equals(tags, task.tags);
 	}
 
 	@Override

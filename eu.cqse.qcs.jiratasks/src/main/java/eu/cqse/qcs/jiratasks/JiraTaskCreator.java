@@ -2,11 +2,11 @@ package eu.cqse.qcs.jiratasks;
 
 import eu.cqse.qcs.jiratasks.jiraclient.IssueResponse;
 import eu.cqse.qcs.jiratasks.jiraclient.JiraClient;
+import eu.cqse.qcs.jiratasks.jiraclient.JiraUser;
 import eu.cqse.qcs.jiratasks.teamscaleclient.Task;
 import eu.cqse.qcs.jiratasks.teamscaleclient.TeamscaleClient;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,11 +16,11 @@ import java.util.List;
 public class JiraTaskCreator {
 
 	/** basic settings, e.g. server urls */
-	private TasksToJiraSettings settings;
+	private final TasksToJiraSettings settings;
 	/** Client to access Teamscale */
-	private TeamscaleClient teamscaleClient;
-	/** Coient to access Jira */
-	private JiraClient jiraClient;
+	private final TeamscaleClient teamscaleClient;
+	/** Client to access Jira */
+	private final JiraClient jiraClient;
 
 	/**
 	 * Main method - requires path to settings file as first argument and ids of
@@ -38,11 +38,11 @@ public class JiraTaskCreator {
 			}
 			JiraTaskCreator taskCreator = new JiraTaskCreator(settings);
 			taskCreator.run(taskIds);
-		} catch (IOException | JiraTaskException e) {
+		} catch (Exception e) {
 			e.printStackTrace();
-		} finally {
-			System.exit(0);
+			System.exit(1);
 		}
+		System.exit(0);
 	}
 
 	JiraTaskCreator(TasksToJiraSettings settings) {
@@ -55,22 +55,29 @@ public class JiraTaskCreator {
 	 * Runs task creation.
 	 */
 	 void run(List<Integer> taskIds) throws JiraTaskException {
-		List<Task> selectedTasks = readTasksFromTeamscale(taskIds);
-		for (Task task : selectedTasks) {
-			System.out.println("\n" + task.getId() + " : " + task.getSubject());
-			IssueResponse newIssue = pushTaskToJira(task);
-			updateTaskInTeamscale(task, newIssue);
-		}
-		System.out.println("\nfinished.");
+		 JiraUser jiraUser = jiraClient.verifyAuthentication();
+         System.out.println("Authenticated at Jira as " + jiraUser);
 
+         List<Task> selectedTasks = readTasksFromTeamscale(taskIds);
+		 for (Integer taskId : taskIds) {
+			 if (selectedTasks.stream().noneMatch(task -> task.getId() == taskId)) {
+				 System.err.println("Warning: Task " + taskId + " not found in Teamscale project " + settings.teamscaleProject);
+			 }
+		 }
+
+		 for (Task task : selectedTasks) {
+			 System.out.println("\n" + task.getId() + " : " + task.getSubject());
+			 IssueResponse newIssue = pushTaskToJira(task);
+			 updateTaskInTeamscale(task, newIssue);
+		 }
+		 System.out.println("\nfinished.");
 	}
 
 	/**
 	 * Reads task objects from Teamscale
 	 */
 	private List<Task> readTasksFromTeamscale(List<Integer> taskIds) throws JiraTaskException {
-		List<Task> selectedTasks = teamscaleClient.retrieveTasks(taskIds);
-		return selectedTasks;
+        return teamscaleClient.retrieveTasks(taskIds);
 	}
 
 	/**

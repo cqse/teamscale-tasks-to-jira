@@ -26,7 +26,7 @@ public class RemoteLink {
 	private static final String URL16X16 = "url16x16";
 
 	/**
-	 * Data must be wihtin data named 'object', hence we use a map to get the nested
+	 * Data must be within data named 'object', hence we use a map to get the nested
 	 * structure
 	 */
 	@JsonProperty(OBJECT)
