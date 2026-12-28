@@ -1,6 +1,7 @@
 package eu.cqse.qcs.jiratasks;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
@@ -17,6 +18,7 @@ import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.OkHttpClient.Builder;
 import okhttp3.Request;
+import org.jetbrains.annotations.NotNull;
 import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.jackson.JacksonConverterFactory;
@@ -32,9 +34,9 @@ public abstract class RestClientBase {
 	/** Name for the destination, used for logging */
 	private final String destinationName;
 
-	public RestClientBase(String destinantionName, TasksToJiraSettings settings) {
+	public RestClientBase(String destinationName, TasksToJiraSettings settings) {
 		this.settings = settings;
-		this.destinationName = destinantionName;
+		this.destinationName = destinationName;
 	}
 
 	/**
@@ -53,13 +55,24 @@ public abstract class RestClientBase {
 	 */
 	protected static <T> T createAPI(Class<T> api, String serverUrl, String userName, String password,
 			boolean allowAllSslCertificates) {
+		return createAPI(api, serverUrl, Credentials.basic(userName, password, StandardCharsets.UTF_8),
+				allowAllSslCertificates);
+	}
+
+	/**
+	 * Creates the API implementation for the given interface class, sending the
+	 * given value as "Authorization" header with every request.
+	 */
+	protected static <T> T createAPI(Class<T> api, String serverUrl, String authorizationHeader,
+			boolean allowAllSslCertificates) {
 		OkHttpClient okHttpClient = getHttpClientBuilder(allowAllSslCertificates).addInterceptor(new Interceptor() {
-			@Override
-			public okhttp3.Response intercept(Chain chain) throws IOException {
+			@NotNull
+            @Override
+			public okhttp3.Response intercept(@NotNull Chain chain) throws IOException {
 				Request originalRequest = chain.request();
 
 				Request.Builder builder = originalRequest.newBuilder().header("Authorization",
-						Credentials.basic(userName, password));
+						authorizationHeader);
 
 				Request newRequest = builder.build();
 				return chain.proceed(newRequest);

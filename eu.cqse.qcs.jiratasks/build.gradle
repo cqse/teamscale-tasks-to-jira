@@ -20,7 +20,7 @@ repositories {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(11))
+        languageVersion.set(JavaLanguageVersion.of(17))
     }
 }
 
@@ -33,17 +33,16 @@ dependencies {
     // implementation 'com.google.guava:guava:27.0.1-jre'
 	 
 	// https://mvnrepository.com/artifact/com.squareup.retrofit2/retrofit
-    implementation group: 'com.squareup.retrofit2', name: 'retrofit', version: '2.11.0'
+    implementation "com.squareup.retrofit2:retrofit:3.0.0"
 
-	// https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-databind
-    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.18.3'
-    
+    // https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-databind
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.23.0"
+
     // https://mvnrepository.com/artifact/com.squareup.retrofit2/converter-jackson
-    implementation group: 'com.squareup.retrofit2', name: 'converter-jackson', version: '2.11.0'
-	   
+    implementation "com.squareup.retrofit2:converter-jackson:3.0.0"
 
     // Use JUnit test framework
-    testImplementation 'junit:junit:4.13.1'
+    testImplementation 'junit:junit:4.13.2'
 }
 
 jar {
@@ -53,4 +52,6 @@ jar {
 }
 
 // Define the main class for the application
-mainClassName = 'eu.cqse.qcs.jiratasks.JiraTaskCreator'
+application {
+    mainClass = 'eu.cqse.qcs.jiratasks.JiraTaskCreator'
+}

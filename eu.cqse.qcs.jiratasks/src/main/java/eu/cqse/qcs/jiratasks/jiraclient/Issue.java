@@ -43,7 +43,7 @@ public class Issue {
 	/**
 	 * Sets additional field values from the given map.
 	 */
-	public void setAddtionalFields(Map<String, Object> additionalFieldsMap) {
+	public void setAdditionalFields(Map<String, Object> additionalFieldsMap) {
 		fields.putAll(additionalFieldsMap);
 	}
 

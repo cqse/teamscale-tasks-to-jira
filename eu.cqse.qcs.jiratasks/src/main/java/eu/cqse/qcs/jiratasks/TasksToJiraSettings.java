@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,6 +27,7 @@ public class TasksToJiraSettings {
 	private static final String JIRA_ISSUE_TYPE = "jiraIssueType";
 	private static final String JIRA_PROJECT = "jiraProject";
 	private static final String JIRA_PASSWORD = "jiraPassword";
+	private static final String JIRA_TOKEN = "jiraToken";
 	private static final String JIRA_USER = "jiraUser";
 	private static final String JIRA_URL = "jiraUrl";
 	private static final String JIRA_TRUST_ALL_SSL_CERTS = "jiraTrustAllSslCerts";
@@ -38,7 +40,7 @@ public class TasksToJiraSettings {
 	private static final String ISSUE_TITLE_PREFIX = "issueTitlePrefix";
 	private static final String ADDITIONAL_JIRA_FIELD_PREFIX = "jiraField.";
 	public static final Pattern JIRA_ID_FIELD_PATTERN = Pattern.compile("^id:(.*)");
-	public static final Pattern JIRA_ARRAY_FIELD_PATTERN = Pattern.compile("^\\[(.*)\\]$");
+	public static final Pattern JIRA_ARRAY_FIELD_PATTERN = Pattern.compile("^\\[(.*)]$");
 
 	public final String teamscaleProject;
 	public final String teamscaleUrl;
@@ -49,36 +51,40 @@ public class TasksToJiraSettings {
 	public final boolean jiraTrustAllSslCerts;
 	public final String jiraUser;
 	public final String jiraPassword;
+	// Personal Access Token, if set it is used instead of user/password.
+	public final String jiraToken;
 	public final String jiraProject;
 	public final Long jiraIssueType;
 	public final String jiraEpicKey;
 	public final String jiraEpicLinkFieldName;
 	public final String taskLinkText;
 	public final String issueTitlePrefix;
-	public final Map<String, Object> jiraAddtionalFields;
+	public final Map<String, Object> jiraAdditionalFields;
 
 	public TasksToJiraSettings(File propertiesFile) throws IOException {
 		Properties properties = FileSystemUtils.readPropertiesFile(propertiesFile);
 		teamscaleProject = readValue(properties, TEAMSCALE_PROJECT);
-		teamscaleUrl = StringUtils.stripSuffix(readValue(properties, TEAMSCALE_URL), "/");
+		teamscaleUrl = StringUtils.stripSuffix(Objects.requireNonNull(readValue(properties, TEAMSCALE_URL)), "/");
 		teamscaleApiKey = readValue(properties, TEAMSCALE_API_KEY);
 		teamscaleUser = readValue(properties, TEAMSCALE_USER);
 		teamscaleTrustAllSslCerts = Boolean.parseBoolean(readValue(properties, TEAMSCALE_TRUST_ALL_SSL_CERTS));
-		jiraUrl = StringUtils.stripSuffix(readValue(properties, JIRA_URL), "/");
+		jiraUrl = StringUtils.stripSuffix(Objects.requireNonNull(readValue(properties, JIRA_URL)), "/");
 		jiraUser = readValue(properties, JIRA_USER);
 		jiraProject = readValue(properties, JIRA_PROJECT);
 		jiraEpicKey = readValue(properties, JIRA_EPIC_KEY);
 		jiraEpicLinkFieldName = readValue(properties, JIRA_EPIC_LINK_FIELD_NAME);
-		jiraIssueType = Long.parseLong(readValue(properties, JIRA_ISSUE_TYPE));
-		jiraPassword = readPassword(properties, JIRA_PASSWORD);
+		jiraIssueType = Long.parseLong(Objects.requireNonNull(readValue(properties, JIRA_ISSUE_TYPE)));
+		String token = readValue(properties, JIRA_TOKEN);
+		jiraToken = StringUtils.isEmpty(token) ? null : token;
+		jiraPassword = jiraToken != null ? null : readPassword(properties, JIRA_PASSWORD);
 		taskLinkText = readValue(properties, TASK_LINK_TEXT);
 		issueTitlePrefix = readValue(properties, ISSUE_TITLE_PREFIX);
-		jiraAddtionalFields = buildJiraAdditionalFieldsMap(properties);
+		jiraAdditionalFields = buildJiraAdditionalFieldsMap(properties);
 		jiraTrustAllSslCerts = Boolean.parseBoolean(readValue(properties, JIRA_TRUST_ALL_SSL_CERTS));
 	}
 
 	/**
-	 * Adds additional Jira field properties, these are properties whre the name
+	 * Adds additional Jira field properties, these are properties where the name
 	 * starts with {@link #ADDITIONAL_JIRA_FIELD_PREFIX}
 	 */
 	private static Map<String, Object> buildJiraAdditionalFieldsMap(Properties properties) {
@@ -124,7 +130,7 @@ public class TasksToJiraSettings {
 	}
 
 	/**
-	 * Reads a value from the properties and trims spaces fromt the value.
+	 * Reads a value from the properties and trims spaces from the value.
 	 */
 	private static String readValue(Properties properties, String key) {
 		String value = properties.getProperty(key);

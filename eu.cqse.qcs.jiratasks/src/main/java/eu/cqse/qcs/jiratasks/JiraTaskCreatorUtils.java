@@ -26,6 +26,6 @@ public class JiraTaskCreatorUtils {
 			return StringUtils.EMPTY_STRING;
 		}
 		return markdown.replaceAll("(?sm)^```(.*?)```$", "{code}$1{code}").replaceAll("`(.*?)`", "{{$1}}")
-				.replaceAll("\\[(.*?)\\]\\((.*?)\\)", "[$1|$2]");
+				.replaceAll("\\[(.*?)]\\((.*?)\\)", "[$1|$2]");
 	}
 }

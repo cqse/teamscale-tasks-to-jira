@@ -1,17 +1,22 @@
 package eu.cqse.qcs.jiratasks.jiraclient;
 
 import retrofit2.Call;
-import retrofit2.http.Body;
-import retrofit2.http.Headers;
-import retrofit2.http.POST;
-import retrofit2.http.Path;
+import retrofit2.http.*;
 
 /**
  * API for Jira REST calls
  */
 public interface IJiraAPI {
 
-	/**
+    /**
+     * Returns the currently authenticated user. Useful to verify credentials
+     * without changing anything in Jira.
+     */
+    @Headers({"Accept: application/json"})
+    @GET("/rest/api/2/myself")
+    Call<JiraUser> getCurrentUser();
+
+    /**
 	 * Creates a new {@link Issue}, the issue key and id is contained in the
 	 * returned response.
 	 */
